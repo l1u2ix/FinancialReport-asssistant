@@ -4,6 +4,14 @@
 
 ![Python](https://img.shields.io/badge/Python-3.11+-blue) ![FastAPI](https://img.shields.io/badge/FastAPI-0.140-009688) ![React](https://img.shields.io/badge/React-18-61dafb) ![TypeScript](https://img.shields.io/badge/TypeScript-5.6-3178c6) ![Vite](https://img.shields.io/badge/Vite-6-646cff) ![DeepSeek](https://img.shields.io/badge/LLM-DeepSeek-4d6bfe)
 
+## 📸 项目截图
+
+<!-- 截图模块：将截图放入仓库后，在此以 `![描述](images/xxx.png)` 格式引用。
+     建议：登录页 / 仪表盘 / 文档解析 / 智能问答（带引用溯源）/ 多文档对比 各 1 张，
+     图片宽约 1200px、横屏为佳。 -->
+
+（截图待补充）
+
 ## ✨ 功能特性
 
 - **文档解析管线**：PDF 上传 → MinerU 解析（含表格/图片）→ 分层分块 → 双路索引（ES BM25 + Milvus 向量）→ 知识图谱（Neo4j）
@@ -15,19 +23,38 @@
 
 ## 🏗️ 架构
 
-```
-┌──────────────┐   /api · /ws (Vite proxy)   ┌───────────────────┐
-│  前端 React18 │ ──────────────────────────▶ │  FastAPI (8000)    │
-│  AntD5 + Vite │ ◀────────────────────────── │  JWT 认证 + RBAC   │
-└──────────────┘                             └──────┬────────────┘
-                                                     │  Celery 异步任务
-                                          （解析 → 分块 → 建索引）
-                                                     │
-        ┌──────────────┬──────────────┬──────────────┼──────────────┐
-        ▼              ▼              ▼              ▼              ▼
-  Elasticsearch    Milvus 2.4       Neo4j 5        Redis 7      DeepSeek API
-  (BM25 全文检索)   (BGE-M3 向量)    (知识图谱)      (缓存/队列)    (LLM 生成)
-                                                              BGE-M3 / bge-reranker (GPU)
+```mermaid
+flowchart TD
+    subgraph Client["客户端"]
+        FE["前端 React 18<br/>AntD 5 + Vite"]
+    end
+
+    subgraph Backend["后端"]
+        BE["FastAPI :8000<br/>JWT 认证 + RBAC"]
+        CL["Celery 异步任务<br/>解析 → 分块 → 建索引"]
+    end
+
+    subgraph Infra["基础设施"]
+        ES[("Elasticsearch 8<br/>BM25 全文检索")]
+        ML[("Milvus 2.4<br/>BGE-M3 向量")]
+        N4[("Neo4j 5<br/>知识图谱")]
+        RD[("Redis 7<br/>缓存 / 队列")]
+    end
+
+    DS["DeepSeek API<br/>LLM 生成"]
+    GPU["BGE-M3 / bge-reranker<br/>GPU 加速"]
+
+    FE <--> BE
+    BE --> CL
+    CL --> ES
+    CL --> ML
+    CL --> N4
+    BE --> ES
+    BE --> ML
+    BE --> N4
+    BE <--> RD
+    BE <--> DS
+    ML <--> GPU
 ```
 
 ## 📦 技术栈
