@@ -10,19 +10,19 @@
 
 **工作台 · 项目管理**
 
-![工作台](images/工作台.png)
+![工作台](images/dashboard.png)
 
 **文档上传与解析**
 
-![文档上传](images/文档上传.png)
+![文档上传](images/upload.png)
 
 **智能问答 · 带引用溯源**
 
-![对话](images/对话.png)
+![对话](images/chat.png)
 
 **多文档对比**
 
-![财报对比](images/财报对比.png)
+![财报对比](images/comparison.png)
 
 </div>
 
