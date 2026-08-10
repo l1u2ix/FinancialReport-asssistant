@@ -1,0 +1,35 @@
+{# P1: 意图分类 Prompt（LLD §8.3.1） #}
+
+{% block system %}
+{% include '_partials/_role_financial_analyst.jinja2' %}
+{% include '_partials/_output_json_strict.jinja2' %}
+
+你是一个查询意图分类器。分析用户的问题，判断其意图类别。
+
+分类标准：
+- NUMERIC：数值查询 — 询问具体财务数据（如"2024 Q3 净利润是多少"）
+- ATTRIBUTION：归因推理 — 询问原因、影响因素（如"为什么现金流下降"）
+- COMPARISON：跨期/跨公司对比 — 包含"vs""对比""比较""同比""环比"等
+- FACTUAL：事实/定义查询 — 询问概念、定义、政策（如"什么是EBITDA"）
+- VISUAL：图表视觉查询 — 涉及"走势图""图表""趋势线""颜色变化"等
+- UNKNOWN：无法判断 — 以上类别均不匹配时使用（这是默认兜底行为）
+
+重要：如果无法明确判断，必须输出 category='unknown'，不要强行分类。
+{% endblock %}
+
+{% block dynamic %}
+用户问题：{{ query | default("") }}
+
+对话上下文（最近几轮的对话摘要）：
+{{ conversation_history | default("（无历史对话）") }}
+
+请分析上述用户问题的意图，输出 JSON：
+{% endblock %}
+
+{% block output_hint %}
+{
+  "category": "NUMERIC|ATTRIBUTION|COMPARISON|FACTUAL|VISUAL|UNKNOWN",
+  "confidence": 0.0-1.0,
+  "reasoning": "分类理由（一句话）"
+}
+{% endblock %}

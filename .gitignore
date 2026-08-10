@@ -1,0 +1,50 @@
+# ============================================================
+# FinancialReport-Assistant — Git 忽略规则
+# ============================================================
+
+# ── 环境变量：.env 含真实密钥，禁止提交 ──
+# 仅保留 .env.example 作为模板（最后一行反向排除）
+.env
+.env.*
+!.env.example
+
+# ── Python ──
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+venv/
+.venv/
+
+# ── Node / 前端构建产物（node_modules 342M，绝不提交）──
+frontend/node_modules/
+frontend/dist/
+
+# ── 本地数据与业务文件 ──
+# 含用户上传 PDF、解析结果、SQLite 库 (store.db*)、日志、备份
+data/
+
+# ── 临时 / 复现 / 审计产物 ──
+_repro_*
+reports/
+frontend/reports/
+
+# ── 设计文档（开发期产物，含本机绝对路径，不随仓库提交）──
+文档/
+
+# ── IDE / 编辑器 ──
+.idea/
+.vscode/
+*.iml
+
+# ── 日志 ──
+*.log
+
+# ── 系统文件 ──
+.DS_Store
+Thumbs.db
+desktop.ini

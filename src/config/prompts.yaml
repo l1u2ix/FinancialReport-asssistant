@@ -1,0 +1,49 @@
+# config/prompts.yaml
+# ─────────────────────────────────────────────────────────────
+# Prompt 版本管理与 A/B 路由配置（LLD §8.9）
+# ─────────────────────────────────────────────────────────────
+
+active_version: "v1"
+
+prompts:
+  p1_intent_classifier:
+    name: "intent_classifier"
+    filename: "intent_classifier.jinja2"
+    current_version: "v1"
+    ab_ratio: 1.0          # 当前版本流量占比（1.0 = 100%）
+    description: "查询意图分类 — 6 种分类（NUMERIC/ATTRIBUTION/COMPARISON/FACTUAL/VISUAL/UNKNOWN）"
+
+  p2_query_rewrite:
+    name: "query_rewrite"
+    filename: "query_rewrite.jinja2"
+    current_version: "v1"
+    ab_ratio: 1.0
+    description: "查询改写 — 结合对话上下文补充指代与术语标准化"
+
+  p3_entity_extraction:
+    name: "entity_extraction"
+    filename: "entity_extraction.jinja2"
+    current_version: "v1"
+    ab_ratio: 1.0
+    description: "实体抽取 — 从 MinerU 解析的章节中抽取 (entity, relation, entity) 三元组"
+
+  p5_community_summary:
+    name: "community_summary"
+    filename: "community_summary.jinja2"
+    current_version: "v1"
+    ab_ratio: 1.0
+    description: "社区摘要 — 对 Leiden 聚类后的实体群落生成高层自然语言摘要"
+
+  p6_rag_answer:
+    name: "rag_answer_generation"
+    filename: "rag_answer_generation.jinja2"
+    current_version: "v1"
+    ab_ratio: 1.0
+    description: "RAG 答案生成 — 基于多路检索上下文的主推理 Prompt（LLD §8.3.3 XML 格式）"
+
+  p7_fallback:
+    name: "fallback_rejection"
+    filename: "fallback_rejection.jinja2"
+    current_version: "v1"
+    ab_ratio: 1.0
+    description: "兜底/拒绝 — 检索无结果或安全边界外的拒绝话术"

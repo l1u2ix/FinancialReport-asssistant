@@ -1,0 +1,16 @@
+# ============================================================
+# FinancialReport-Assistant 前端 — Git 忽略规则
+# ============================================================
+
+node_modules/
+dist/
+coverage/
+
+# ── 环境变量 ──
+# 根目录 .gitignore 用 .env.* 统一忽略，但本目录两个文件不含密钥，
+# 是部署所需的基础配置（/api/v1 等），反向排除保留提交。
+!.env.development
+!.env.production
+
+reports/
+*.log

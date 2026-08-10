@@ -1,0 +1,87 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* 全局样式 */
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* 引用标记样式 */
+.citation-ref {
+  color: #1677ff;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.citation-ref:hover {
+  color: #0958d9;
+  text-decoration: underline;
+}
+
+/* Markdown 内容样式 */
+.markdown-body table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 8px 0;
+}
+
+.markdown-body th,
+.markdown-body td {
+  border: 1px solid #e5e7eb;
+  padding: 8px 12px;
+  text-align: left;
+}
+
+.markdown-body th {
+  background-color: #f9fafb;
+  font-weight: 600;
+}
+
+.markdown-body pre {
+  background-color: #1e1e1e;
+  color: #d4d4d4;
+  padding: 12px 16px;
+  border-radius: 6px;
+  overflow-x: auto;
+}
+
+.markdown-body code {
+  background-color: #f3f4f6;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.875em;
+}
+
+.markdown-body pre code {
+  background-color: transparent;
+  padding: 0;
+  color: inherit;
+}
+
+.markdown-body ul,
+.markdown-body ol {
+  padding-left: 1.5em;
+  margin: 4px 0;
+}
+
+.markdown-body p {
+  margin: 4px 0;
+}
+
+.markdown-body strong {
+  font-weight: 600;
+}
+
+/* PDF 查看器样式 */
+.pdf-panel canvas {
+  /* [修复] 移除 max-width: 100% —— 它会把放大后的 canvas 位图强制压回容器宽度，
+     导致缩放/适配宽度视觉上无效（只有字体粗细变化）。改为 block + margin auto：
+     页面小于面板时居中，放大后按真实尺寸溢出、由 overflow-auto 滚动。 */
+  display: block;
+  margin: 0 auto;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}

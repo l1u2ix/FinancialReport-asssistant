@@ -1,0 +1,281 @@
+# config/config.yaml
+# ─────────────────────────────────────────────────────────────
+# 企业级财报分析中台 — 全局配置
+# 所有魔法值的外部化定义（对应 HLD §6.5 环境变量注入要求）
+# 环境变量覆盖规则：${ENV_VAR:default_value}
+# ─────────────────────────────────────────────────────────────
+
+# ============================================================
+# 应用基础
+# ============================================================
+app:
+  name: "FinancialReport-Assistant"
+  version: "0.1.0"
+  debug: ${APP_DEBUG:false}
+  secret_key: ${SECRET_KEY:}  # JWT 签名密钥，生产环境必须通过环境变量注入
+
+# ============================================================
+# 网络与服务端口
+# ============================================================
+server:
+  host: "0.0.0.0"
+  port: 8000
+  workers: 2                     # uvicorn --workers，HLD §7.1.2
+  ws_heartbeat_interval: 30     # WebSocket 心跳间隔（秒）
+
+# ============================================================
+# 存储层连接
+# ============================================================
+storage:
+  # 原始文件（本地文件系统，HLD §7.1.2 替代 MinIO）
+  # [可移植] 默认相对项目根目录；可用 FILE_ROOT 环境变量改为绝对路径
+  file_root: ${FILE_ROOT:data/files}
+  pdf_max_size_mb: 100           # HLD §5.4: 单文件 ≤100MB
+  allowed_mime_types: ["application/pdf"]
+
+  # Elasticsearch（HLD §7.1.2: -Xms1g -Xmx1g）
+  elasticsearch:
+    url: ${ES_URL:http://localhost:9200}
+    heap_size: "1g"
+    index_prefix: "project"      # 索引命名格式: project_{id}_docs
+
+  # Milvus（HLD §7.1.2: Standalone, cache_size=256MB）
+  milvus:
+    host: ${MILVUS_HOST:localhost}
+    port: ${MILVUS_PORT:19530}
+    collection_text: "text_child_chunks"
+    collection_visual: "visual_chunks"
+    index_type: "HNSW"           # HNSW 精度高；低显存可切换 IVF_FLAT
+    hnsw_m: 16
+    hnsw_ef_construction: 200
+    search_ef: 64
+
+  # Neo4j（HLD §7.1.2: heap 512m）
+  neo4j:
+    uri: ${NEO4J_URI:bolt://localhost:7687}
+    user: ${NEO4J_USER:neo4j}
+    password: ${NEO4J_PASSWORD:}
+    max_heap: "512m"
+
+  # Redis（HLD §7.1.2: maxmemory 256mb）
+  redis:
+    url: ${REDIS_URL:redis://localhost:6379}
+    maxmemory_mb: 256
+    eviction_policy: "allkeys-lru"  # Redis 侧全局策略
+    db_broker: 0                    # Celery Broker 共享 Redis
+    db_result: 1                    # Celery Result Backend
+    db_cache: 2                     # 应用级缓存
+
+# ============================================================
+# Celery 任务队列（HLD §4.4 + §7.1.2）
+# ============================================================
+celery:
+  worker_concurrency: 1           # 严格单线程，HLD §7.1.2
+  worker_prefetch_multiplier: 1
+  worker_max_tasks_per_child: 20  # 防内存泄漏
+  tasks:
+    parse_pdf:
+      max_retries: 3
+      retry_delay_seconds: 60
+      soft_time_limit_seconds: 1800   # 30min
+      time_limit_seconds: 2100        # 35min
+    chunk_document:
+      max_retries: 2
+      retry_delay_seconds: 30
+      soft_time_limit_seconds: 600    # 10min
+    index_document:
+      max_retries: 2
+      retry_delay_seconds: 60
+      soft_time_limit_seconds: 1200   # 20min
+
+# ============================================================
+# GPU 显存管理（HLD §6.2 完整映射）
+# ============================================================
+gpu:
+  device_index: 0                            # RTX 4050
+  total_vram_mb: 6144
+  safety_margin_mb: 512                      # CUDA context + 临时张量
+  overload_threshold_mb: 5500                # HLD §6.5: 触发紧急卸载
+  eviction_threshold_mb: 5300                # 预警阈值
+  recovery_check_interval_s: 60              # 恢复检查间隔
+  models:
+    bge_m3:
+      name: "BAAI/bge-m3"
+      precision: "int8"                      # 量化精度（来源 HLD §6.2）
+      expected_vram_mb: 574
+      perpetual: true                        # 常驻，永不卸载
+    reranker:
+      name: "BAAI/bge-reranker-v2-m3"
+      precision: "fp16"
+      expected_vram_mb: 1126
+      perpetual: true
+    mineru_vlm:
+      name: "Qwen/Qwen2-VL-2B-Instruct"
+      precision: "int4"
+      expected_vram_mb: 2048
+      perpetual: false                       # 按需加载/卸载
+      load_timeout_s: 300                    # 等待加载超时 5min
+    colpali_vit:
+      name: "vidore/colpali-v1.3"
+      precision: "int8"
+      expected_vram_mb: 1536
+      perpetual: false
+      load_timeout_s: 120                    # 视觉模型较小，加载更快
+
+# ============================================================
+# 检索参数（HLD §2.3.3 + §5 融合算法）
+# ============================================================
+retrieval:
+  bm25_top_k: 50                        # BM25 粗召回数
+  dense_top_k: 50                       # BGE-M3 向量召回数
+  reranker_candidate_limit: 50          # 精排候选数上限
+  reranker_batch_size: 4                # Reranker 推理 batch 大小
+  reranker_score_threshold: 0.3         # HLD §8.3.6 P7 no_results 触发阈值
+  final_top_k: 10                       # 送入 LLM 的最终父块数
+  max_retrieval_tokens: 3500            # HLD §8.3.5 Token 预算
+  # RRF 融合参数
+  rrf:
+    k: 60                               # RRF 平滑参数
+  # 图谱检索
+  graph:
+    top_k: 3                            # 社区摘要取 Top-3
+    max_tokens: 500                     # HLD §8.3.5 图谱 token 上限
+  # 视觉检索
+  visual:
+    top_k: 5
+    max_description_tokens: 200         # HLD §8.3.5 每图不超过 200 token
+  # 默认意图权重（HLD §2.3.3 + P1 分类）
+  intent_weights:
+    numeric:
+      bm25: 0.8
+      dense: 0.2
+      graph: 0.3
+      visual: 0.0
+    attribution:
+      bm25: 0.3
+      dense: 0.7
+      graph: 0.5
+      visual: 0.0
+    comparison:
+      bm25: 0.5
+      dense: 0.5
+      graph: 0.5
+      visual: 0.0
+    factual:
+      bm25: 0.7
+      dense: 0.3
+      graph: 0.2
+      visual: 0.0
+    visual:
+      bm25: 0.2
+      dense: 0.3
+      graph: 0.1
+      visual: 0.8
+
+# ============================================================
+# LLM API（HLD §2.1: DeepSeek API 云端）
+# ============================================================
+llm:
+  provider: "deepseek"
+  primary:
+    base_url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com}
+    api_key: ${DEEPSEEK_API_KEY:}
+    model: "deepseek-chat"             # 主力推理模型
+  fallback:
+    base_url: ${DEEPSEEK_FALLBACK_URL:}  # HLD §6.5: 备选 API 地址
+    api_key: ${DEEPSEEK_FALLBACK_KEY:}
+    model: "deepseek-chat"
+  # 调用参数
+  max_retries: 2                       # HLD §8.3.5: API 超时/5xx 重试
+  timeout_seconds: 30                  # 单次请求超时
+  max_output_tokens: 1500              # HLD §8.3.5: Reserved Output 800-1500
+  temperature: 0.0                     # 生成温度（尽量确定性输出）
+
+# ============================================================
+# 多级缓存（HLD §4.2.5 + §6 缓存防御）
+# ============================================================
+cache:
+  recall:
+    ttl_seconds: 3600                  # 1h
+    max_keys: 5000
+  answer:
+    ttl_seconds: 86400                 # 24h
+    max_keys: 2000
+  session:
+    ttl_seconds: 7200                  # 2h
+    max_keys: 1000
+  # 主动淘汰水位线（Redis used_memory %）
+  eviction_watermark_high: 0.85        # 触发 L1 淘汰
+  eviction_watermark_critical: 0.90    # 触发 L2 淘汰
+
+# ============================================================
+# 切片参数（HLD §2.3.2）
+# ============================================================
+chunking:
+  parent_target_tokens: 1800           # 父块目标 Token 数（范围 1500-2000）
+  parent_min_tokens: 500               # 低于此值合并
+  child_target_tokens: 256             # 子块目标 Token 数
+  child_overlap_tokens: 30             # 滑动窗口重叠量
+  table_keep_integrity: true           # 表格整体不切分
+  max_chunk_chars: 4000                # 父块最大字符数（硬截断保护）
+
+# ============================================================
+# Prompt 管理（HLD §8.2）
+# ============================================================
+prompts:
+  base_dir: "prompts"
+  active_version: "v1"                 # 当前生效版本目录
+  hot_reload: true                     # watchdog 监听变更自动重载
+  # 各 Prompt 独立版本（支持灰度发布）
+  versions:
+    p1_intent_classifier: "v1"
+    p2_query_rewrite: "v1"
+    p3_entity_extraction: "v1"
+    p4_visual_description: "v1"
+    p5_community_summary: "v1"
+    p6_rag_answer: "v1"
+    p7_fallback: "v1"
+
+# ============================================================
+# 会话管理（HLD §8.4 多轮对话）
+# ============================================================
+session:
+  max_recent_rounds: 3                # 保留最近 3 轮完整对话
+  max_memory_tokens: 800              # 总记忆 Token 预算
+  compress_trigger_rounds: 5          # >5 轮触发压缩
+  compress_trigger_tokens: 800        # >800 token 触发压缩
+
+# ============================================================
+# 过载保护阈值（HLD §6.5）
+# ============================================================
+overload:
+  system_memory_pct: 0.90             # >90% 暂停上传
+  system_memory_recover_pct: 0.75     # <75% 持续 2min 恢复
+  gpu_vram_mb: 5500                   # >5500MB 紧急卸载
+  gpu_vram_recover_mb: 3072           # <3GB 持续 1min 恢复
+  disk_free_gb: 50                    # <50GB 清理日志
+  disk_recover_gb: 100                # >100GB 恢复
+  api_consecutive_failures: 3         # 连续 N 次失败则切换备选
+
+# ============================================================
+# 日志（HLD §7.2）
+# ============================================================
+logging:
+  level: ${LOG_LEVEL:INFO}
+  format: "json"                      # 结构化 JSON
+  # [可移植] 默认相对项目根目录；可用 LOG_DIR 环境变量改为绝对路径
+  app_log_dir: ${LOG_DIR:data/logs}
+  app_log_retention_days: 30          # 应用日志保留 30 天
+  audit_log_retention_days: 180        # 审计日志保留 180 天
+  rotation: "midnight"                # 按天轮转
+
+# ============================================================
+# 监控（HLD §7.3）
+# ============================================================
+monitoring:
+  sampling_interval_s: 30             # 系统指标采样间隔
+  metrics_redis_ttl_s: 300            # 指标数据 TTL 5min
+  alerting:
+    memory_pct: 0.90
+    gpu_vram_mb: 5500
+    disk_free_gb: 30

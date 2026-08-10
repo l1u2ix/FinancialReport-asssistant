@@ -1,0 +1,23 @@
+{# P5: 社区摘要 Prompt #}
+
+{% block system %}
+{% include '_partials/_role_financial_analyst.jinja2' %}
+
+你是一个知识图谱社区摘要生成器。给定一组紧密关联的实体和它们的关系子图，生成一段简洁的自然语言摘要，描述这个实体群落的核心主题和关键发现。
+{% endblock %}
+
+{% block dynamic %}
+实体列表：
+{% for entity in entity_list | default([]) %}
+- {{ entity }}
+{% endfor %}
+
+关系子图描述：
+{{ graph_context | default("（无子图数据）") }}
+
+请生成社区摘要（不超过 300 字）：
+{% endblock %}
+
+{% block output_hint %}
+用 2-4 句话概括这组实体的核心主题、关键关系和财务含义。简洁明了，突出最重要的关联。
+{% endblock %}
