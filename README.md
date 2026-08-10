@@ -112,7 +112,7 @@ FinancialReport-Assistant/
 | Python | ≥ 3.11 | 后端运行环境 |
 | Node.js | ≥ 18 | 前端构建 |
 | Docker + Compose | 任意较新版本 | Redis/ES/Milvus/Neo4j 一键启动 |
-| NVIDIA GPU | ≥ 6GB 显存 | BGE-M3 / reranker 向量模型（RTX 4050 实测通过）；无 GPU 可 CPU 运行但检索明显变慢 |
+| NVIDIA GPU | ≥ 6GB 显存 | BGE-M3 / reranker 向量模型；无 GPU 可 CPU 运行但检索明显变慢 |
 
 ## 🚀 快速开始
 
